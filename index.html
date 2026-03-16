@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Theatre Auditorium Design — Animated Guide</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#0d0f14;--surface:#161920;--surface2:#1e222c;
+    --border:#2a2f3d;--text:#e8eaf0;--muted:#6b7280;
+    --accent:#7c6fe0;--red:#e05a5a;--green:#3db88a;
+    --amber:#d4943a;--blue:#4a9ed4;--teal:#2d9e8c;--proscenium:#a78bfa;
+  }
+  html{height:100%;height:100dvh}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:'DM Sans',sans-serif;
+    height:100%;height:100dvh;
+    display:flex;flex-direction:column;overflow:hidden;
+    max-width:480px;margin:0 auto;
+  }
+
+  /* HEADER */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 14px 8px;border-bottom:1px solid var(--border);
+    flex-shrink:0;gap:8px;
+  }
+  .logo{font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+  .step-badge{
+    font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--accent);background:rgba(124,111,224,.12);
+    padding:3px 10px;border-radius:20px;border:1px solid rgba(124,111,224,.25);white-space:nowrap;
+  }
+
+  /* VIEW STRIP */
+  .view-strip{
+    padding:3px 14px;font-size:9px;font-weight:500;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;
+    background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;
+  }
+
+  /* DIAGRAM */
+  .diagram-panel{
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    padding:8px 12px 6px;position:relative;background:var(--surface);
+    border-bottom:1px solid var(--border);
+  }
+  .slide-wrap{
+    width:100%;position:relative;
+    opacity:0;transform:scale(.97);
+    transition:opacity .4s ease,transform .4s ease;
+  }
+  .slide-wrap.visible{opacity:1;transform:scale(1)}
+  .slide-wrap svg{width:100%;height:auto;display:block}
+  .step-num-display{
+    position:absolute;top:6px;right:10px;
+    font-size:32px;font-weight:600;line-height:1;
+    color:rgba(124,111,224,.08);letter-spacing:-.02em;
+    font-family:'DM Sans',sans-serif;user-select:none;pointer-events:none;
+  }
+
+  /* INFO */
+  .info-panel{
+    flex:1;display:flex;flex-direction:column;
+    padding:12px 14px 8px;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;min-height:0;
+  }
+  .step-title{
+    font-size:15px;font-weight:500;line-height:1.3;color:var(--text);
+    margin-bottom:8px;opacity:0;transform:translateY(6px);
+    transition:opacity .5s ease,transform .5s ease;
+  }
+  .step-title.visible{opacity:1;transform:translateY(0)}
+  .step-body{
+    font-size:12px;line-height:1.65;color:var(--muted);
+    opacity:0;transition:opacity .6s ease .2s;margin-bottom:10px;
+  }
+  .step-body.visible{opacity:1}
+  .rule-block{
+    padding:9px 11px;border-left:2px solid var(--accent);
+    background:rgba(124,111,224,.06);border-radius:0 6px 6px 0;
+    font-size:11px;line-height:1.6;color:#a5a8c8;
+    opacity:0;transition:opacity .6s ease .35s;flex-shrink:0;
+  }
+  .rule-block.visible{opacity:1}
+  .rule-label{font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
+
+  /* CONTROLS */
+  .controls{
+    flex-shrink:0;border-top:1px solid var(--border);
+    padding:8px 14px;
+    padding-bottom:max(10px,env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;gap:7px;background:var(--bg);
+  }
+  .progress-track{
+    width:100%;height:4px;background:var(--border);border-radius:2px;
+    cursor:pointer;position:relative;overflow:visible;touch-action:none;
+  }
+  .progress-fill{
+    height:100%;background:var(--accent);border-radius:2px;
+    transition:width .05s linear;position:relative;
+  }
+  .progress-fill::after{
+    content:'';position:absolute;right:-6px;top:-5px;
+    width:14px;height:14px;border-radius:50%;
+    background:var(--accent);box-shadow:0 0 6px rgba(124,111,224,.6);
+  }
+  .segment-dots{display:flex;gap:4px}
+  .seg{flex:1;height:3px;border-radius:2px;background:var(--border);cursor:pointer;transition:background .2s}
+  .seg.done{background:var(--accent);opacity:.55}
+  .seg.active{background:var(--accent)}
+  .ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:4px}
+  .ctrl-left{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+  .btn{
+    background:none;border:1px solid var(--border);color:var(--text);
+    border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;
+    transition:background .1s;
+  }
+  .btn:active{background:var(--surface2)}
+  .btn-icon{width:38px;height:38px;font-size:15px}
+  .btn-play{
+    width:44px;height:44px;font-size:19px;
+    background:var(--accent);border-color:var(--accent);
+    border-radius:50%;color:#fff;flex-shrink:0;
+  }
+  .btn-play:active{opacity:.8}
+  .speed-btns{display:flex;gap:3px}
+  .speed-btn{padding:4px 8px;font-size:11px;font-weight:500;border-radius:5px;color:var(--muted);touch-action:manipulation}
+  .speed-btn.active-speed{color:var(--accent);border-color:var(--accent);background:rgba(124,111,224,.1)}
+  .time-display{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);min-width:60px;text-align:right}
+
+  /* ANIMATIONS */
+  @keyframes drawLine{from{stroke-dashoffset:var(--len,1000)}to{stroke-dashoffset:0}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes scaleIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+  .anim-line{stroke-dasharray:var(--len,1000);stroke-dashoffset:var(--len,1000);opacity:1!important}
+  .anim-line.go{animation:drawLine var(--dur,.7s) ease forwards;animation-delay:var(--delay,0s)}
+  .anim-fade{opacity:0}
+  .anim-fade.go{animation:fadeIn var(--dur,.4s) ease forwards;animation-delay:var(--delay,0s)}
+  .anim-up{opacity:0;transform:translateY(6px)}
+  .anim-up.go{animation:fadeUp var(--dur,.4s) ease forwards;animation-delay:var(--delay,0s)}
+  .anim-scale{opacity:0;transform-origin:center center}
+  .anim-scale.go{animation:scaleIn var(--dur,.35s) cubic-bezier(.34,1.56,.64,1) forwards;animation-delay:var(--delay,0s)}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Theatre Design</span>
+  <span class="step-badge" id="stepBadge">Step 1 of 9</span>
+  <a id="dlBtn" download="theatre_design_guide.html"
+     style="padding:4px 12px;font-size:10px;font-weight:500;font-family:'DM Sans',sans-serif;
+            background:rgba(124,111,224,.15);color:#a78bfa;border:1px solid rgba(124,111,224,.35);
+            border-radius:20px;text-decoration:none;white-space:nowrap;flex-shrink:0">
+    ↓ Save
+  </a>
+</header>
+
+<div class="view-strip" id="viewTag">PLAN</div>
+
+<div class="diagram-panel" id="diagramPanel">
+  <div class="step-num-display" id="stepNumBg">01</div>
+  <div class="slide-wrap" id="slideWrap"></div>
+</div>
+
+<div class="info-panel" id="infoPanel">
+  <div class="step-title" id="stepTitle"></div>
+  <div class="step-body" id="stepBody"></div>
+  <div class="rule-block" id="ruleBlock">
+    <div class="rule-label">Design rule</div>
+    <div id="ruleText"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="progress-track" id="progressTrack" onclick="scrubClick(event)">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <div class="segment-dots" id="segDots"></div>
+  <div class="ctrl-row">
+    <div class="ctrl-left">
+      <button class="btn btn-icon" onclick="changeStep(-1)">&#9664;</button>
+      <button class="btn btn-play" id="playBtn" onclick="togglePlay()">&#9654;</button>
+      <button class="btn btn-icon" onclick="changeStep(1)">&#9654;&#9654;</button>
+      <div class="speed-btns">
+        <button class="btn speed-btn" id="sp1" onclick="setSpeed(1)">1×</button>
+        <button class="btn speed-btn" id="sp15" onclick="setSpeed(1.5)">1.5×</button>
+        <button class="btn speed-btn" id="sp2" onclick="setSpeed(2)">2×</button>
+      </div>
+    </div>
+    <span class="time-display" id="timeDisplay">0:00 / 0:00</span>
+  </div>
+</div>
+
+<script>
+// ─── STEP DATA ─────────────────────────────────────────────────────────────
+const STEP_DURATION = 7; // seconds per step
+const steps = [
+  {
+    title: "Choose auditorium depth",
+    view: "TOP VIEW — PLAN",
+    body: "The design starts with one decision: the depth of the auditorium from the proscenium line to the last row. All other dimensions — proscenium width, acting area, and total auditorium width — follow from this single input.",
+    rule: "24 m → smaller house (≈ 600 seats)  ·  32 m → larger house (≈ 1200 seats)",
+    svg: buildStep1
+  },
+  {
+    title: "Draw the 30° horizontal viewing cone",
+    view: "TOP VIEW — PLAN",
+    body: "From point A (the side seat on the last row) draw sightlines to the proscenium line. The 30° total cone at the last row is the minimum acceptable viewing angle. Moving toward the stage the cone opens: 60° at mid-row, 110° at first row.",
+    rule: "Last row cone = 30° (controlling).  Mid row = 60°.  First row = 110°",
+    svg: buildStep2
+  },
+  {
+    title: "Derive proscenium width from the cone",
+    view: "TOP VIEW — PLAN",
+    body: "The 30° cone from point A intersects the O-line at B (top) and C (bottom). Distance B→C is the proscenium width — a geometric result of the depth, not a free choice.",
+    rule: "Width = 2 × depth × tan(15°)  →  24 m ≈ 13 m  ·  32 m ≈ 17 m",
+    svg: buildStep3
+  },
+  {
+    title: "Define stage acting area (BCDE)",
+    view: "TOP VIEW — PLAN",
+    body: "Extend from B and C into the stage by 1× the proscenium width. This rectangle BCDE is the acting area. The hatched far half cannot be seen from extreme side seats.",
+    rule: "Acting area depth (B→D) = 1 × proscenium width. Hatched zone is blind to side seats.",
+    svg: buildStep4
+  },
+  {
+    title: "Fan from P through B and C → auditorium width",
+    view: "TOP VIEW — PLAN",
+    body: "Place P on the centreline at the rear stage wall. Lines from P pass through B and C, continuing to the last row. Those intersections give side walls I and II — the total auditorium width.",
+    rule: "P on centreline at rear stage wall. Lines P→B and P→C extended to last row = walls I and II",
+    svg: buildStep5
+  },
+  {
+    title: "Fix O-point height in section",
+    view: "SIDE SECTION",
+    body: "Switch to the vertical section. The O-point sits at the top of the apron stage — 0.60 to 1.10 m above the aisle in front of row 1. All sightlines originate here and angle upward through the rising rows.",
+    rule: "O-point = top of apron = 0.60–1.10 m above aisle. Sightlines rise from O-point toward rear seats.",
+    svg: buildStep6
+  },
+  {
+    title: "Super-elevation — raise each row 6 cm",
+    view: "SIDE SECTION",
+    body: "Each sightline (a1, a3, a5…) must clear the head T of the person ahead. The floor rises 6 cm per row (12 cm per 2 rows). T marks where each sightline grazes the intervening head.",
+    rule: "Rise = 6 cm per row (12 cm per 2 rows). Seated eye level = 1.10–1.50 m above floor.",
+    svg: buildStep7
+  },
+  {
+    title: "Check gradient — ramp or stepped aisles",
+    view: "SIDE SECTION",
+    body: "Check the accumulated floor slope. At 6 cm rise over 0.9 m row depth the gradient is ≈ 3.8° per row. In larger auditoriums cumulative slope eventually exceeds 10°, making stepped aisles mandatory.",
+    rule: "≤ 10° → continuous ramp permitted  ·  > 10° → stepped aisles required",
+    svg: buildStep8
+  },
+  {
+    title: "Proscenium arch proportions from visual field",
+    view: "FRONT ELEVATION",
+    body: "The proscenium height and width are set by the human binocular visual field. The 3D overlap zone (where both eyes see simultaneously) spans 70° vertically and 110° horizontally, establishing minimum proportions.",
+    rule: "Height ≥ 1.0 m  ·  Width ≥ 1.6 m  ·  Ratio 1:1.6  (from binocular field 70° × 110°)",
+    svg: buildStep9
+  }
+];
+
+// ─── SVG BUILDERS ───────────────────────────────────────────────────────────
+function AR(){
+  return `<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`;
+}
+function HT(){
+  return `<defs><pattern id="hatch" width="8" height="8" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="8" stroke="#4a9ed4" stroke-width="1.2" opacity="0.45"/></pattern></defs>`;
+}
+function line(x1,y1,x2,y2,col,w,dash,delay,extra=''){
+  const len=Math.hypot(x2-x1,y2-y1)+10;
+  const dk=dash?`stroke-dasharray="${dash}"`:'' ;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" ${dk} stroke-linecap="round" fill="none" ${extra} class="anim-line" style="--len:${len};--delay:${delay}s;--dur:.7s" marker-end="none"/>`;
+}
+function arrow(x1,y1,x2,y2,col,delay){
+  const len=Math.hypot(x2-x1,y2-y1)+10;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.3" stroke-linecap="round" fill="none" marker-end="url(#arr)" class="anim-line" style="--len:${len};--delay:${delay}s;--dur:.7s"/>`;
+}
+function dArrow(x1,y1,x2,y2,col,delay){
+  const len=Math.hypot(x2-x1,y2-y1)+10;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.3" stroke-linecap="round" fill="none" marker-end="url(#arr)" marker-start="url(#arr)" class="anim-line" style="--len:${len};--delay:${delay}s;--dur:.7s"/>`;
+}
+function dline(x1,y1,x2,y2,col,delay){
+  const len=Math.hypot(x2-x1,y2-y1)+10;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1" stroke-dasharray="5 4" stroke-linecap="round" fill="none" class="anim-line" style="--len:${len};--delay:${delay}s;--dur:.6s"/>`;
+}
+function txt(x,y,anchor,col,content,delay,cls='ts'){
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${col}" font-size="12" font-family="DM Sans,sans-serif" class="anim-fade" style="--delay:${delay}s;--dur:.4s">${content}</text>`;
+}
+function txth(x,y,anchor,col,content,delay){
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${col}" font-size="13" font-weight="500" font-family="DM Sans,sans-serif" class="anim-fade" style="--delay:${delay}s;--dur:.4s">${content}</text>`;
+}
+function circ(cx,cy,r,col,delay){
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" class="anim-scale" style="--delay:${delay}s;--dur:.35s"/>`;
+}
+function rect(x,y,w,h,col,fillopac,strokeopac,rx,delay){
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${col}" fill-opacity="${fillopac}" stroke="${col}" stroke-opacity="${strokeopac}" stroke-width="1" class="anim-fade" style="--delay:${delay}s;--dur:.5s"/>`;
+}
+function poly(pts,col,opac,delay){
+  return `<polygon points="${pts}" fill="${col}" fill-opacity="${opac}" class="anim-fade" style="--delay:${delay}s;--dur:.5s"/>`;
+}
+function pline(pts,col,w,delay,dash=''){
+  const segs=pts.trim().split(/\s+/).map(p=>p.split(',').map(Number));
+  let len=0;
+  for(let i=1;i<segs.length;i++) len+=Math.hypot(segs[i][0]-segs[i-1][0],segs[i][1]-segs[i-1][1]);
+  len+=20;
+  const dk=dash?`stroke-dasharray="${dash}"`:'' ;
+  return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${dk} class="anim-line" style="--len:${len};--delay:${delay}s;--dur:.8s"/>`;
+}
+
+function buildStep1(){
+  return `<svg viewBox="0 0 580 300" xmlns="http://www.w3.org/2000/svg">${AR()}
+    ${rect(0,0,580,300,'#161920',1,0,0,0)}
+    ${rect(290,50,210,160,'#a78bfa',.06,.3,4,.1)}
+    ${rect(80,50,210,160,'#3db88a',.06,.3,4,.3)}
+    ${txth(395,136,'middle','#a78bfa','stage',.4)}
+    ${txth(185,136,'middle','#3db88a','auditorium',.4)}
+    ${dline(290,30,290,230,'#a78bfa',.5)}
+    ${txt(296,48,'start','#a78bfa','O-line',.7)}
+    ${line(80,30,80,220,'#6b7280',1.2,'4 3',.8)}
+    ${txt(80,24,'middle','#6b7280','last row',.9)}
+    ${dArrow(80,222,290,222,'#3db88a',1.2)}
+    ${txt(185,237,'middle','#3db88a','24 m (standard)',1.4)}
+    ${dArrow(80,244,290,244,'#e05a5a',1.6)}
+    ${txt(185,258,'middle','#e05a5a','32 m (larger)',1.8)}
+  </svg>`;
+}
+
+function buildStep2(){
+  return `<svg viewBox="0 0 580 300" xmlns="http://www.w3.org/2000/svg">${AR()}
+    ${rect(0,0,580,300,'#161920',1,0,0,0)}
+    ${dline(330,28,330,272,'#a78bfa',.3)}
+    ${txt(336,44,'start','#a78bfa','O-line',.4)}
+    ${rect(330,48,175,165,'#a78bfa',.06,.25,4,.5)}
+    ${txth(417,133,'middle','#6b7280','stage',.6)}
+    ${line(90,28,90,272,'#6b7280',1.2,'3 3',.7)}
+    ${txt(90,22,'middle','#6b7280','last row',.8)}
+    ${circ(90,148,7,'#e05a5a',.9)}
+    ${txt(78,146,'end','#e05a5a','A',1.0)}
+    ${poly('90,148 330,70 330,226','#e05a5a',.07,1.1)}
+    ${line(90,148,330,70,'#e05a5a',1.8,'',1.2)}
+    ${line(90,148,330,226,'#e05a5a',1.8,'',1.4)}
+    ${txt(174,118,'start','#e05a5a','30°',1.6)}
+    ${line(200,148,330,86,'#6b7280',1,'5 3',1.9)}
+    ${line(200,148,330,210,'#6b7280',1,'5 3',2.0)}
+    ${txt(194,126,'end','#6b7280','60°',2.1)}
+    ${line(288,148,330,104,'#6b7280',.8,'4 3',2.3)}
+    ${line(288,148,330,192,'#6b7280',.8,'4 3',2.4)}
+    ${txt(282,126,'end','#6b7280','110°',2.5)}
+    ${txt(200,165,'middle','#6b7280','mid row',2.6)}
+    ${txt(288,165,'middle','#6b7280','1st row',2.7)}
+  </svg>`;
+}
+
+function buildStep3(){
+  return `<svg viewBox="0 0 580 300" xmlns="http://www.w3.org/2000/svg">${AR()}
+    ${rect(0,0,580,300,'#161920',1,0,0,0)}
+    ${dline(330,28,330,272,'#a78bfa',.3)}
+    ${txt(336,44,'start','#a78bfa','O-line',.4)}
+    ${rect(330,48,175,165,'#a78bfa',.06,.25,4,.5)}
+    ${txth(417,133,'middle','#6b7280','stage',.6)}
+    ${line(90,28,90,272,'#6b7280',1.2,'3 3',.7)}
+    ${circ(90,145,7,'#e05a5a',.8)}
+    ${txt(78,143,'end','#e05a5a','A',.9)}
+    ${poly('90,145 330,68 330,222','#e05a5a',.07,1.0)}
+    ${line(90,145,330,68,'#e05a5a',1.6,'',1.1)}
+    ${line(90,145,330,222,'#e05a5a',1.6,'',1.3)}
+    ${circ(330,68,5,'#3db88a',1.6)}
+    ${txt(318,66,'end','#3db88a','B',1.7)}
+    ${circ(330,222,5,'#3db88a',1.8)}
+    ${txt(318,226,'end','#3db88a','C',1.9)}
+    ${line(316,68,316,222,'#3db88a',2.5,'',2.0)}
+    ${dArrow(348,68,348,222,'#3db88a',2.2)}
+    ${txt(356,136,'start','#3db88a','Proscenium width',2.4)}
+    ${txt(356,150,'start','#3db88a','B→C ≈ 13–17 m',2.5)}
+    ${dArrow(90,252,330,252,'#6b7280',2.7)}
+    ${txt(210,266,'middle','#6b7280','24(32) m',2.9)}
+    ${txt(162,118,'start','#e05a5a','30°',1.5)}
+  </svg>`;
+}
+
+function buildStep4(){
+  return `<svg viewBox="0 0 580 300" xmlns="http://www.w3.org/2000/svg">${AR()}${HT()}
+    ${rect(0,0,580,300,'#161920',1,0,0,0)}
+    ${dline(300,28,300,270,'#a78bfa',.3)}
+    ${dline(310,28,310,270,'#6b7280',.15)}
+    ${txt(306,42,'end','#a78bfa','O-line',.4)}
+    ${circ(300,80,4,'#e05a5a',.5)}
+    ${txt(288,78,'end','#e05a5a','B',.6)}
+    ${circ(300,210,4,'#e05a5a',.7)}
+    ${txt(288,214,'end','#e05a5a','C',.8)}
+    ${line(292,80,292,210,'#e05a5a',2.5,'',1.0)}
+    ${rect(300,80,120,130,'#4a9ed4',.09,.35,3,1.2)}
+    <rect x="350" y="80" width="70" height="130" fill="url(#hatch)" class="anim-fade" style="--delay:1.5s;--dur:.5s"/>
+    ${circ(420,80,4,'#4a9ed4',1.7)}
+    ${txt(426,78,'start','#4a9ed4','D',1.8)}
+    ${circ(420,210,4,'#4a9ed4',1.9)}
+    ${txt(426,214,'start','#4a9ed4','E',2.0)}
+    ${dArrow(300,232,420,232,'#4a9ed4',2.2)}
+    ${txt(360,248,'middle','#4a9ed4','1 × proscenium width',2.4)}
+    ${txt(434,140,'start','#6b7280','not visible',2.6)}
+    ${txt(434,154,'start','#6b7280','from side seats',2.7)}
+    ${rect(178,128,122,34,'#d4943a',.12,.3,5,2.8)}
+    ${txt(239,148,'middle','#d4943a','apron stage',3.0)}
+    ${line(90,28,90,270,'#6b7280',1.2,'3 3',.1)}
+    ${txt(90,22,'middle','#6b7280','last row',.2)}
+    ${line(90,145,300,80,'#e05a5a',1.2,'',3.2)}
+    ${line(90,145,300,210,'#e05a5a',1.2,'',3.4)}
+    ${circ(90,145,5,'#e05a5a',3.1)}
+  </svg>`;
+}
+
+function buildStep5(){
+  return `<svg viewBox="0 0 580 300" xmlns="http://www.w3.org/2000/svg">${AR()}
+    ${rect(0,0,580,300,'#161920',1,0,0,0)}
+    ${dline(310,20,310,272,'#6b7280',.2)}
+    ${txt(316,34,'start','#6b7280','CL',.3)}
+    ${dline(258,28,258,272,'#a78bfa',.4)}
+    ${txt(252,42,'end','#a78bfa','O-line',.5)}
+    ${circ(258,82,5,'#e05a5a',.6)}
+    ${txt(246,80,'end','#e05a5a','B',.7)}
+    ${circ(258,200,5,'#e05a5a',.8)}
+    ${txt(246,204,'end','#e05a5a','C',.9)}
+    ${line(250,82,250,200,'#e05a5a',2.5,'',1.0)}
+    ${rect(258,82,110,118,'#4a9ed4',.08,.3,3,1.1)}
+    ${txt(372,80,'start','#4a9ed4','D',1.2)}
+    ${txt(372,204,'start','#4a9ed4','E',1.3)}
+    ${line(90,28,90,272,'#6b7280',1.5,'3 3',.2)}
+    ${txt(90,22,'middle','#6b7280','last row',.3)}
+    ${line(448,40,448,252,'#6b7280',2,'',1.5)}
+    ${txt(454,40,'start','#6b7280','rear stage wall',1.6)}
+    ${circ(448,141,9,'#d4943a',1.8)}
+    ${txth(462,137,'start','#d4943a','P',1.9)}
+    ${txt(462,151,'start','#6b7280','centreline,',2.0)}
+    ${txt(462,164,'start','#6b7280','rear stage',2.1)}
+    ${poly('448,141 90,34 90,248','#3db88a',.06,2.3)}
+    ${line(448,141,258,82,'#3db88a',1.8,'7 3',2.4)}
+    ${line(448,141,258,200,'#3db88a',1.8,'7 3',2.6)}
+    ${line(448,141,90,34,'#3db88a',1.6,'7 3',2.8)}
+    ${line(448,141,90,248,'#3db88a',1.6,'7 3',3.0)}
+    ${circ(90,34,5,'#3db88a',3.2)}
+    ${txt(78,32,'end','#6b7280','Wall I',3.3)}
+    ${circ(90,248,5,'#3db88a',3.4)}
+    ${txt(78,252,'end','#6b7280','Wall II',3.5)}
+    ${dArrow(54,34,54,248,'#3db88a',3.7)}
+    ${txt(40,141,'middle','#3db88a','Width',3.9)}
+    ${txt(40,155,'middle','#3db88a','I–II',4.0)}
+    ${txt(268,270,'middle','#6b7280','Lines P→B and P→C extended to last row = walls I and II',4.2)}
+  </svg>`;
+}
+
+function buildStep6(){
+  return `<svg viewBox="0 0 580 265" xmlns="http://www.w3.org/2000/svg">${AR()}
+    ${rect(0,0,580,265,'#161920',1,0,0,0)}
+    ${txt(290,18,'middle','#6b7280','SIDE VIEW — SECTION',.1)}
+    ${dline(180,30,180,238,'#a78bfa',.3)}
+    ${txt(174,42,'end','#a78bfa','O-line',.4)}
+    <rect x="50" y="192" width="130" height="36" rx="1" fill="#4a4a5a" fill-opacity=".3" class="anim-fade" style="--delay:.5s;--dur:.4s"/>
+    <rect x="50" y="192" width="130" height="5" rx="1" fill="#6b7280" fill-opacity=".6" class="anim-fade" style="--delay:.5s;--dur:.4s"/>
+    ${txt(115,184,'middle','#6b7280','stage',.7)}
+    <rect x="180" y="192" width="156" height="36" rx="0" fill="#4a4a5a" fill-opacity=".18" class="anim-fade" style="--delay:.8s;--dur:.5s"/>
+    <rect x="180" y="192" width="156" height="5" rx="0" fill="#6b7280" fill-opacity=".5" class="anim-fade" style="--delay:.8s;--dur:.5s"/>
+    <line x1="336" y1="192" x2="336" y2="228" stroke="#6b7280" stroke-width="1.5" opacity=".5" class="anim-fade" style="--delay:.9s;--dur:.4s"/>
+    ${txth(258,184,'middle','#6b7280','apron  (4–6 m wide, 0.6–1.1 m tall',1.0)}
+    ${dArrow(180,216,336,216,'#6b7280',1.2)}
+    ${txt(258,228,'middle','#6b7280','4–6 m',1.4)}
+    ${circ(180,192,6,'#e05a5a',1.6)}
+    ${txt(168,188,'end','#e05a5a','O-point',1.7)}
+    ${txt(168,202,'end','#6b7280','(top of apron)',1.8)}
+    <rect x="336" y="228" width="30" height="5" rx="1" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:1.9s;--dur:.3s"/>
+    ${txt(351,222,'middle','#6b7280','aisle',2.0)}
+    ${dArrow(156,192,156,228,'#6b7280',2.1)}
+    ${txt(144,207,'end','#6b7280','0.60–',2.3)}
+    ${txt(144,220,'end','#6b7280','1.10 m',2.4)}
+    ${pline('362,224 396,216 430,208 464,200 498,192','#6b7280',1.3,2.5)}
+    <rect x="390" y="198" width="10" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:2.7s;--dur:.3s"/>
+    ${circ(396,194,5,'#6b7280',2.8)}
+    <rect x="424" y="190" width="10" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:2.9s;--dur:.3s"/>
+    ${circ(430,186,5,'#6b7280',3.0)}
+    <rect x="458" y="182" width="10" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:3.1s;--dur:.3s"/>
+    ${circ(464,178,5,'#6b7280',3.2)}
+    <rect x="492" y="174" width="10" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:3.3s;--dur:.3s"/>
+    ${circ(498,170,5,'#6b7280',3.4)}
+    ${line(180,192,540,154,'#3db88a',1.6,'',3.6)}
+    ${line(180,192,540,146,'#d4943a',1.4,'6 3',3.8)}
+    ${line(180,192,540,138,'#7c6fe0',1.3,'6 3',4.0)}
+    ${txt(544,154,'start','#3db88a','a1',4.2)}
+    ${txt(544,146,'start','#d4943a','a3',4.3)}
+    ${txt(544,139,'start','#7c6fe0','a5',4.4)}
+    ${txt(536,122,'start','#6b7280','sightlines',4.5)}
+    ${txt(536,135,'start','#6b7280','rise toward',4.6)}
+    ${txt(536,148,'start','#6b7280','rear seats',4.7)}
+  </svg>`;
+}
+
+function buildStep7(){
+  return `<svg viewBox="0 0 580 268" xmlns="http://www.w3.org/2000/svg">${AR()}
+    ${rect(0,0,580,268,'#161920',1,0,0,0)}
+    ${txt(290,18,'middle','#6b7280','SIDE VIEW — SECTION',.1)}
+    ${dline(180,28,180,248,'#a78bfa',.3)}
+    ${txt(174,40,'end','#a78bfa','O-line',.4)}
+    <rect x="50" y="196" width="130" height="36" rx="1" fill="#4a4a5a" fill-opacity=".28" class="anim-fade" style="--delay:.5s;--dur:.4s"/>
+    <rect x="50" y="196" width="130" height="5" fill="#6b7280" fill-opacity=".55" class="anim-fade" style="--delay:.5s;--dur:.4s"/>
+    <rect x="180" y="196" width="152" height="36" rx="0" fill="#4a4a5a" fill-opacity=".14" class="anim-fade" style="--delay:.6s;--dur:.4s"/>
+    <rect x="180" y="196" width="152" height="5" fill="#6b7280" fill-opacity=".45" class="anim-fade" style="--delay:.6s;--dur:.4s"/>
+    <line x1="332" y1="196" x2="332" y2="232" stroke="#6b7280" stroke-width="1.5" opacity=".45" class="anim-fade" style="--delay:.7s;--dur:.3s"/>
+    ${circ(180,196,5,'#e05a5a',.8)}
+    ${txt(168,192,'end','#e05a5a','O-pt',.9)}
+    ${dArrow(154,196,154,232,'#6b7280',1.0)}
+    ${txt(142,211,'end','#6b7280','0.6–',1.2)}
+    ${txt(142,224,'end','#6b7280','1.1 m',1.3)}
+    <rect x="332" y="232" width="28" height="5" rx="1" fill="#6b7280" fill-opacity=".2" class="anim-fade" style="--delay:1.4s;--dur:.3s"/>
+    ${txt(346,225,'middle','#6b7280','aisle',1.5)}
+    ${pline('360,228 394,228 394,220 428,220 428,212 462,212 462,204 496,204 496,196 530,196','#6b7280',1.6,1.6,'round')}
+    <rect x="388" y="203" width="10" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:2.0s;--dur:.3s"/>
+    ${circ(394,199,6,'#6b7280',2.1)}
+    ${txt(394,250,'middle','#6b7280','1',2.2)}
+    <rect x="422" y="195" width="10" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:2.1s;--dur:.3s"/>
+    ${circ(428,191,6,'#6b7280',2.2)}
+    ${txt(428,250,'middle','#6b7280','2',2.3)}
+    <rect x="456" y="187" width="10" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:2.3s;--dur:.3s"/>
+    ${circ(462,183,6,'#6b7280',2.4)}
+    ${txt(462,250,'middle','#6b7280','3',2.5)}
+    <rect x="490" y="179" width="10" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:2.5s;--dur:.3s"/>
+    ${circ(496,175,6,'#6b7280',2.6)}
+    ${txt(496,250,'middle','#6b7280','4',2.7)}
+    <rect x="524" y="171" width="10" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:2.7s;--dur:.3s"/>
+    ${circ(530,167,6,'#6b7280',2.8)}
+    ${txt(530,250,'middle','#6b7280','5',2.9)}
+    ${line(180,196,570,156,'#3db88a',1.7,'',3.0)}
+    ${line(180,196,570,147,'#d4943a',1.6,'',3.2)}
+    ${line(180,196,570,139,'#7c6fe0',1.5,'',3.4)}
+    ${txt(574,156,'start','#3db88a','a1',3.5)}
+    ${txt(574,147,'start','#d4943a','a3',3.6)}
+    ${txt(574,140,'start','#7c6fe0','a5',3.7)}
+    <text x="428" y="195" text-anchor="middle" fill="#d4943a" font-size="12" font-weight="600" font-family="DM Sans,sans-serif" class="anim-scale" style="--delay:3.8s;--dur:.35s">T</text>
+    <text x="496" y="179" text-anchor="middle" fill="#d4943a" font-size="12" font-weight="600" font-family="DM Sans,sans-serif" class="anim-scale" style="--delay:4.0s;--dur:.35s">T</text>
+    ${dArrow(368,228,394,228,'#7c6fe0',4.2)}
+    ${dArrow(394,228,394,220,'#7c6fe0',4.3)}
+    ${txt(356,215,'end','#7c6fe0','6 cm',4.4)}
+    ${txt(356,227,'end','#6b7280','per row',4.5)}
+    ${dArrow(394,258,428,258,'#6b7280',4.6)}
+    ${txt(411,268,'middle','#6b7280','0.9 m',4.8)}
+    ${dline(388,167,528,148,'#4a9ed4',4.9)}
+    ${txt(534,140,'start','#4a9ed4','eye level 1.10–1.50 m',5.0)}
+  </svg>`;
+}
+
+function buildStep8(){
+  return `<svg viewBox="0 0 580 265" xmlns="http://www.w3.org/2000/svg">${AR()}
+    ${rect(0,0,580,265,'#161920',1,0,0,0)}
+    ${txt(145,20,'middle','#3db88a','Ramp — gradient ≤ 10°',.1)}
+    ${txt(435,20,'middle','#e05a5a','Steps — gradient > 10°',.1)}
+    ${line(290,28,290,248,'#2a2f3d',1,'4 3',.2)}
+    ${line(36,200,276,154,'#3db88a',2.5,'',0.3)}
+    <rect x="62" y="180" width="12" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:.8s;--dur:.3s"/>
+    ${circ(68,175,5,'#6b7280',.9)}
+    <rect x="106" y="173" width="12" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:1.0s;--dur:.3s"/>
+    ${circ(112,168,5,'#6b7280',1.1)}
+    <rect x="150" y="166" width="12" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:1.2s;--dur:.3s"/>
+    ${circ(156,161,5,'#6b7280',1.3)}
+    <rect x="194" y="159" width="12" height="18" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:1.4s;--dur:.3s"/>
+    ${circ(200,154,5,'#6b7280',1.5)}
+    ${txt(116,190,'start','#3db88a','≤ 10°',1.6)}
+    ${txt(145,232,'middle','#3db88a','continuous ramp — safe',1.8)}
+    ${pline('306,200 344,200 344,180 380,180 380,158 416,158 416,136 452,136 452,114 488,114','#e05a5a',2.5,2.0)}
+    <rect x="338" y="178" width="12" height="22" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:2.5s;--dur:.3s"/>
+    ${circ(344,174,5,'#6b7280',2.6)}
+    <rect x="374" y="156" width="12" height="22" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:2.7s;--dur:.3s"/>
+    ${circ(380,152,5,'#6b7280',2.8)}
+    <rect x="410" y="134" width="12" height="22" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:2.9s;--dur:.3s"/>
+    ${circ(416,130,5,'#6b7280',3.0)}
+    <rect x="446" y="112" width="12" height="22" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:3.1s;--dur:.3s"/>
+    ${circ(452,108,5,'#6b7280',3.2)}
+    ${txt(362,185,'start','#e05a5a','> 10°',3.3)}
+    ${line(488,114,508,114,'#6b7280',.7,'',3.5)}
+    ${line(488,136,508,136,'#6b7280',.7,'',3.5)}
+    ${dArrow(498,114,498,136,'#e05a5a',3.6)}
+    ${txt(512,128,'start','#e05a5a','rise',3.8)}
+    ${txt(435,232,'middle','#e05a5a','stepped aisles — mandatory',4.0)}
+  </svg>`;
+}
+
+function buildStep9(){
+  return `<svg viewBox="0 0 580 268" xmlns="http://www.w3.org/2000/svg">${AR()}
+    ${rect(0,0,580,268,'#161920',1,0,0,0)}
+    ${txt(290,18,'middle','#6b7280','FRONT VIEW — PROSCENIUM ARCH',.1)}
+    ${rect(180,45,240,168,'#2a2f3d',1,.4,3,.3)}
+    <circle cx="242" cy="131" r="88" fill="none" stroke="#6b7280" stroke-width="1" opacity=".38" stroke-dasharray="5 3" class="anim-fade" style="--delay:.7s;--dur:.5s"/>
+    ${txt(142,134,'end','#6b7280','left eye',.9)}
+    <circle cx="358" cy="131" r="88" fill="none" stroke="#6b7280" stroke-width="1" opacity=".38" stroke-dasharray="5 3" class="anim-fade" style="--delay:1.0s;--dur:.5s"/>
+    ${txt(424,134,'start','#6b7280','right eye',1.2)}
+    <ellipse cx="300" cy="131" rx="58" ry="88" fill="#6b7280" fill-opacity=".09" stroke="#6b7280" stroke-width="1" stroke-dasharray="3 2" class="anim-fade" style="--delay:1.4s;--dur:.5s"/>
+    <path d="M300,47 Q330,131 300,215" fill="none" stroke="#7c6fe0" stroke-width="1.5" class="anim-fade" style="--delay:1.8s;--dur:.5s"/>
+    ${txt(318,112,'start','#7c6fe0','70°',2.0)}
+    ${txt(318,125,'start','#7c6fe0','vertical',2.1)}
+    <path d="M188,131 Q300,173 412,131" fill="none" stroke="#d4943a" stroke-width="1.5" class="anim-fade" style="--delay:2.3s;--dur:.5s"/>
+    ${txt(300,188,'middle','#d4943a','110° horizontal',2.6)}
+    ${dArrow(180,240,420,240,'#e05a5a',2.9)}
+    ${txt(300,255,'middle','#e05a5a','width ≥ 1.6 m',3.1)}
+    ${dArrow(156,45,156,213,'#3db88a',3.3)}
+    ${txt(144,122,'end','#3db88a','height',3.5)}
+    ${txt(144,135,'end','#3db88a','≥ 1.0 m',3.6)}
+    <rect x="110" y="213" width="360" height="8" rx="2" fill="#6b7280" fill-opacity=".22" class="anim-fade" style="--delay:3.8s;--dur:.4s"/>
+    <rect x="110" y="213" width="360" height="3" rx="1" fill="#6b7280" fill-opacity=".4" class="anim-fade" style="--delay:3.8s;--dur:.4s"/>
+    ${txt(90,220,'end','#6b7280','stage floor',4.0)}
+    ${txt(430,95,'start','#6b7280','3D binocular',4.2)}
+    ${txt(430,108,'start','#6b7280','overlap field',4.3)}
+    ${line(360,74,428,90,'#6b7280',.6,'3 2',4.4)}
+  </svg>`;
+}
+
+// ─── ENGINE ─────────────────────────────────────────────────────────────────
+let cur = 0;
+let isPlaying = false;
+let elapsed = 0;       // seconds into current step
+let totalElapsed = 0;  // total seconds played
+let rafId = null;
+let lastTs = null;
+let speed = 1;
+
+const totalTime = steps.length * STEP_DURATION;
+
+function totalStepsTime(){ return steps.length * STEP_DURATION; }
+
+function renderStep(idx, animate){
+  const s = steps[idx];
+  // Header
+  document.getElementById('stepBadge').textContent = `Step ${idx+1} of ${steps.length}`;
+  document.getElementById('viewTag').textContent = s.view;
+  document.getElementById('stepNumBg').textContent = String(idx+1).padStart(2,'0');
+
+  // Info panel
+  const title = document.getElementById('stepTitle');
+  const body = document.getElementById('stepBody');
+  const rule = document.getElementById('ruleBlock');
+  const ruleText = document.getElementById('ruleText');
+
+  title.classList.remove('visible');
+  body.classList.remove('visible');
+  rule.classList.remove('visible');
+  ruleText.textContent = s.rule;
+
+  setTimeout(()=>{
+    title.textContent = s.title;
+    body.textContent = s.body;
+    title.classList.add('visible');
+    body.classList.add('visible');
+    rule.classList.add('visible');
+  }, 50);
+
+  // Diagram
+  const wrap = document.getElementById('slideWrap');
+  wrap.classList.remove('visible');
+  wrap.innerHTML = s.svg();
+
+  setTimeout(()=>{
+    wrap.classList.add('visible');
+    // Trigger all animations
+    if(animate !== false){
+      const els = wrap.querySelectorAll('.anim-line, .anim-fade, .anim-up, .anim-scale');
+      els.forEach(el => el.classList.add('go'));
+    }
+  }, 80);
+
+  // Segment dots
+  const dots = document.getElementById('segDots');
+  dots.innerHTML = steps.map((_,i) => 
+    `<div class="seg ${i<idx?'done':i===idx?'active':''}" onclick="jumpTo(${i})"></div>`
+  ).join('');
+}
+
+function updateProgress(){
+  const stepProgress = elapsed / STEP_DURATION;
+  totalElapsed = cur * STEP_DURATION + elapsed;
+  const totalProgress = totalElapsed / totalTime * 100;
+  document.getElementById('progressFill').style.width = totalProgress + '%';
+
+  const fmt = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+  document.getElementById('timeDisplay').textContent = `${fmt(totalElapsed)} / ${fmt(totalTime)}`;
+}
+
+function tick(ts){
+  if(!lastTs){ lastTs = ts; }
+  const dt = (ts - lastTs) / 1000 * speed;
+  lastTs = ts;
+  elapsed += dt;
+
+  if(elapsed >= STEP_DURATION){
+    elapsed = 0;
+    if(cur < steps.length - 1){
+      cur++;
+      renderStep(cur, true);
+    } else {
+      isPlaying = false;
+      elapsed = STEP_DURATION;
+      updateProgress();
+      updatePlayBtn();
+      lastTs = null;
+      return;
+    }
+  }
+
+  updateProgress();
+  if(isPlaying){ rafId = requestAnimationFrame(tick); }
+}
+
+function togglePlay(){
+  isPlaying = !isPlaying;
+  updatePlayBtn();
+  if(isPlaying){
+    // if at end, restart
+    if(cur === steps.length-1 && elapsed >= STEP_DURATION-0.1){
+      cur = 0; elapsed = 0;
+      renderStep(cur, true);
+    }
+    lastTs = null;
+    rafId = requestAnimationFrame(tick);
+  } else {
+    cancelAnimationFrame(rafId);
+    lastTs = null;
+  }
+}
+
+function updatePlayBtn(){
+  document.getElementById('playBtn').innerHTML = isPlaying ? '&#9646;&#9646;' : '&#9654;';
+}
+
+function changeStep(dir){
+  const next = cur + dir;
+  if(next < 0 || next >= steps.length) return;
+  cur = next; elapsed = 0; lastTs = null;
+  renderStep(cur, true);
+  updateProgress();
+}
+
+function jumpTo(idx){
+  cur = idx; elapsed = 0; lastTs = null;
+  renderStep(cur, true);
+  updateProgress();
+}
+
+function scrubClick(e){
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = (e.clientX - rect.left) / rect.width;
+  const t = ratio * totalTime;
+  cur = Math.min(Math.floor(t / STEP_DURATION), steps.length-1);
+  elapsed = t - cur * STEP_DURATION;
+  lastTs = null;
+  renderStep(cur, true);
+  updateProgress();
+}
+
+function setSpeed(s){
+  speed = s;
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active-speed'));
+  const map = {1:'sp1',1.5:'sp15',2:'sp2'};
+  if(map[s]) document.getElementById(map[s]).classList.add('active-speed');
+}
+
+// init
+renderStep(0, true);
+updateProgress();
+setSpeed(1);
+
+// swipe gestures
+let tx=0;
+document.getElementById('diagramPanel').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+document.getElementById('diagramPanel').addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx;
+  if(Math.abs(dx)>50){ changeStep(dx<0?1:-1); }
+},{passive:true});
+
+// download
+setTimeout(()=>{
+  const dlBtn=document.getElementById('dlBtn');
+  const blob=new Blob([document.documentElement.outerHTML],{type:'text/html'});
+  dlBtn.href=URL.createObjectURL(blob);
+},300);
+</script>
+</body>
+</html>
